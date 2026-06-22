@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GymLog</title>
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22GymLog%22%2C%22short_name%22%3A%22GymLog%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23111111%22%2C%22theme_color%22%3A%22%236c63ff%22%2C%22description%22%3A%22Track%20your%20gym%20workouts%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%2527http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%2527%2520viewBox%3D%25270%25200%2520192%2520192%2527%253E%253Crect%2520width%3D%2527192%2527%2520height%3D%2527192%2527%2520rx%3D%252740%2527%2520fill%3D%2527%25236c63ff%2527%2F%253E%253Ctext%2520x%3D%252796%2527%2520y%3D%2527130%2527%2520font-size%3D%2527110%2527%2520text-anchor%3D%2527middle%2527%2520fill%3D%2527white%2527%253E%25F0%259F%25A6%25BE%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+<meta name="theme-color" content="#6c63ff" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#111;color:#e8e8e8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;min-height:100vh;padding-bottom:80px}
+input,select,button{font-family:inherit;font-size:15px}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.6)}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px;border-bottom:0.5px solid #2a2a2a;position:sticky;top:0;background:#111;z-index:10}
+.header-title{font-size:17px;font-weight:500;color:#f0f0f0}
+.unit-badge{font-size:12px;padding:4px 10px;border-radius:20px;border:0.5px solid #444;color:#aaa;background:transparent;cursor:pointer}
+.tab-bar{display:flex;border-bottom:0.5px solid #222}
+.tab{flex:1;padding:12px 0;text-align:center;font-size:13px;border:none;background:transparent;color:#555;cursor:pointer;border-bottom:2px solid transparent}
+.tab.active{color:#6c63ff;border-bottom:2px solid #6c63ff}
+.section{padding:0 16px}
+.section-title{font-size:11px;color:#555;text-transform:uppercase;letter-spacing:1px;margin:20px 0 10px}
+.card{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.card-name{font-size:15px;color:#e8e8e8}
+.card-meta{font-size:12px;color:#666;margin-top:3px}
+.inp{width:100%;padding:10px 12px;border-radius:8px;border:0.5px solid #333;background:#1a1a1a;color:#e8e8e8;font-size:15px;outline:none}
+.inp:focus{border-color:#6c63ff}
+.btn{padding:11px 20px;border-radius:8px;border:none;font-size:14px;font-weight:500;cursor:pointer}
+.btn-primary{background:#6c63ff;color:#fff}
+.btn-ghost{background:transparent;border:0.5px solid #333;color:#999}
+.btn-full{width:100%}
+.back-btn{background:transparent;border:none;color:#6c63ff;font-size:14px;cursor:pointer;padding:0}
+.del-btn{background:transparent;border:none;color:#444;font-size:20px;cursor:pointer;padding:4px 8px;line-height:1}
+.fab{position:fixed;bottom:24px;right:20px;width:52px;height:52px;border-radius:26px;background:#6c63ff;border:none;color:#fff;font-size:28px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:20}
+.label{font-size:12px;color:#666;margin-bottom:4px;display:block}
+.row{display:flex;gap:10px;margin-bottom:12px}
+.row>div{flex:1}
+.sel{width:100%;padding:10px 12px;border-radius:8px;border:0.5px solid #333;background:#1a1a1a;color:#e8e8e8;font-size:14px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2a2a2a;color:#e8e8e8;padding:8px 18px;border-radius:20px;font-size:13px;z-index:99;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.2s}
+.toast.show{opacity:1}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end;z-index:50}
+.modal-box{background:#161616;border-radius:16px 16px 0 0;padding:20px 16px 40px;width:100%}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:16px;color:#f0f0f0}
+.history-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.history-card{min-width:105px;background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:10px;padding:10px 12px;flex-shrink:0}
+.history-date{font-size:11px;color:#6c63ff;margin-bottom:6px;font-weight:500}
+.history-set{font-size:12px;color:#bbb;line-height:1.9}
+.history-set .rpe{color:#555}
+.log-row{display:flex;align-items:center;padding:9px 0;border-bottom:0.5px solid #1e1e1e}
+.set-num{font-size:11px;color:#555;width:22px}
+.set-val{font-size:14px;color:#e8e8e8;flex:1}
+.set-meta{font-size:11px;color:#555;margin-right:4px}
+.date-group-header{font-size:12px;color:#6c63ff;font-weight:500;padding:14px 0 6px;border-bottom:0.5px solid #1e1e1e;margin-bottom:4px}
+.date-group-header span{color:#444;font-weight:400}
+.empty{text-align:center;color:#555;font-size:13px;padding:40px 0}
+.stat-row{display:flex;gap:8px;margin-bottom:12px}
+.stat-card{flex:1;background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:10px;padding:10px 12px}
+.stat-label{font-size:11px;color:#555;margin-bottom:4px}
+.stat-val{font-size:17px;font-weight:500;color:#e8e8e8}
+.chart-box{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:14px 12px;margin-bottom:16px}
+canvas{display:block}
+.hidden{display:none!important}
+.mb12{margin-bottom:12px}
+.mb16{margin-bottom:16px}
+.chevron{color:#444;font-size:18px}
+.search-bar{padding:0 16px 12px;position:sticky;top:57px;background:#111;z-index:9}
+.note-text{font-style:italic;color:#555}
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- HOME SCREEN -->
+<div id="screen-home">
+  <div class="header">
+    <span class="header-title">GymLog</span>
+    <button class="unit-badge" id="unit-toggle-home" onclick="toggleUnit()"></button>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" id="home-tab-days" onclick="switchHomeTab('days')">Days</button>
+    <button class="tab" id="home-tab-search" onclick="switchHomeTab('search')">Search</button>
+  </div>
+  <div id="home-days-panel">
+    <div class="section">
+      <div class="section-title">Workout days</div>
+      <div id="days-list"></div>
+    </div>
+    <button class="fab" onclick="openAddDay()">+</button>
+  </div>
+  <div id="home-search-panel" class="hidden">
+    <div class="search-bar">
+      <input class="inp" id="search-input" placeholder="Search exercises..." oninput="renderSearch()" />
+    </div>
+    <div class="section" id="search-results"></div>
+  </div>
+</div>
+
+<!-- DAY SCREEN -->
+<div id="screen-day" class="hidden">
+  <div class="header">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <span class="header-title" id="day-title"></span>
+    <button class="unit-badge" id="unit-toggle-day" onclick="toggleUnit()"></button>
+  </div>
+  <div class="section">
+    <div class="section-title">Exercises</div>
+    <div id="day-exercises-list"></div>
+  </div>
+  <button class="fab" onclick="openAddExercise()">+</button>
+</div>
+
+<!-- EXERCISE SCREEN -->
+<div id="screen-exercise" class="hidden">
+  <div class="header">
+    <button class="back-btn" onclick="goDay()">← Back</button>
+    <span class="header-title" id="ex-title"></span>
+    <button class="unit-badge" id="unit-toggle-ex" onclick="toggleUnit()"></button>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" id="ex-tab-log" onclick="switchExTab('log')">Log</button>
+    <button class="tab" id="ex-tab-history" onclick="switchExTab('history')">History</button>
+    <button class="tab" id="ex-tab-progress" onclick="switchExTab('progress')">Progress</button>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="ex-log-panel" class="section">
+    <div class="section-title">Recent sessions</div>
+    <div id="recent-sessions"></div>
+    <div class="section-title">Log a set</div>
+    <div class="mb12">
+      <label class="label">Date</label>
+      <input class="inp" type="date" id="log-date" />
+    </div>
+    <div class="row">
+      <div>
+        <label class="label" id="weight-label">Weight (kg)</label>
+        <input class="inp" type="number" inputmode="decimal" placeholder="0" id="log-weight" />
+      </div>
+      <div>
+        <label class="label">Reps</label>
+        <input class="inp" type="number" inputmode="numeric" placeholder="0" id="log-reps" />
+      </div>
+    </div>
+    <div class="mb12">
+      <label class="label">RPE</label>
+      <select class="sel" id="log-rpe">
+        <option value="6">6 – easy</option>
+        <option value="7">7 – moderate</option>
+        <option value="8" selected>8 – hard</option>
+        <option value="9">9 – near max</option>
+        <option value="10">10 – max</option>
+      </select>
+    </div>
+    <div class="mb16">
+      <label class="label">Notes (optional)</label>
+      <input class="inp" type="text" placeholder="e.g. paused reps" id="log-notes" />
+    </div>
+    <button class="btn btn-primary btn-full" onclick="logSet()">Log set</button>
+    <div class="section-title" id="today-sets-title" style="display:none"></div>
+    <div id="today-sets-list"></div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="ex-history-panel" class="section hidden">
+    <div class="section-title" id="history-count-label"></div>
+    <div id="full-history-list"></div>
+  </div>
+
+  <!-- PROGRESS TAB -->
+  <div id="ex-progress-panel" class="section hidden">
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-label">Best weight</div><div class="stat-val" id="stat-best"></div></div>
+      <div class="stat-card"><div class="stat-label">Sessions</div><div class="stat-val" id="stat-sessions"></div></div>
+    </div>
+    <div class="section-title" id="chart-label">Max weight per session</div>
+    <div class="chart-box"><canvas id="progress-chart" height="160"></canvas></div>
+    <div class="section-title">All sessions</div>
+    <div id="progress-sessions-list"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="modal-add-day" class="modal-overlay hidden" onclick="closeModal('modal-add-day')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title">Add workout day</div>
+    <input class="inp mb12" type="text" id="new-day-name" placeholder="e.g. Push A" onkeydown="if(event.key==='Enter')addDay()" />
+    <div class="row">
+      <div><button class="btn btn-ghost btn-full" onclick="closeModal('modal-add-day')">Cancel</button></div>
+      <div><button class="btn btn-primary btn-full" onclick="addDay()">Add</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-add-ex" class="modal-overlay hidden" onclick="closeModal('modal-add-ex')">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title">Add exercise</div>
+    <input class="inp mb12" type="text" id="new-ex-name" placeholder="e.g. Bench press" onkeydown="if(event.key==='Enter')addExercise()" />
+    <div class="row">
+      <div><button class="btn btn-ghost btn-full" onclick="closeModal('modal-add-ex')">Cancel</button></div>
+      <div><button class="btn btn-primary btn-full" onclick="addExercise()">Add</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DB ───────────────────────────────────────────────────────────────────────
+const DB_NAME = 'GymTrackerDB', DB_VERSION = 2;
+let db = null;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('days')) d.createObjectStore('days', {keyPath:'id',autoIncrement:true});
+      if (!d.objectStoreNames.contains('exercises')) {
+        const ex = d.createObjectStore('exercises', {keyPath:'id',autoIncrement:true});
+        ex.createIndex('dayId','dayId',{unique:false});
+      }
+      if (!d.objectStoreNames.contains('logs')) {
+        const lg = d.createObjectStore('logs', {keyPath:'id',autoIncrement:true});
+        lg.createIndex('exerciseId','exerciseId',{unique:false});
+      }
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+function dbGetAll(store, index, query) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const s = tx.objectStore(store);
+    const req = index ? s.index(index).getAll(query) : s.getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+function dbAdd(store, data) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).add(data);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+function dbDelete(store, id) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).delete(id);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  });
+}
+
+function dbDeleteByIndex(store, index, value) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const s = tx.objectStore(store);
+    const req = s.index(index).getAllKeys(value);
+    req.onsuccess = () => { req.result.forEach(k => s.delete(k)); res(); };
+    req.onerror = () => rej(req.error);
+  });
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let days = [], exercises = [], logs = [];
+let currentDay = null, currentExercise = null;
+let unit = localStorage.getItem('unit') || 'kg';
+let homeTab = 'days', exTab = 'log';
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+async function init() {
+  db = await openDB();
+  [days, exercises, logs] = await Promise.all([
+    dbGetAll('days'), dbGetAll('exercises'), dbGetAll('logs')
+  ]);
+  updateUnitLabels();
+  renderHome();
+}
+
+// ─── UNIT ─────────────────────────────────────────────────────────────────────
+function toggleUnit() {
+  unit = unit === 'kg' ? 'lbs' : 'kg';
+  localStorage.setItem('unit', unit);
+  updateUnitLabels();
+  reRenderCurrentScreen();
+}
+
+function updateUnitLabels() {
+  ['home','day','ex'].forEach(id => {
+    const el = document.getElementById('unit-toggle-' + id);
+    if (el) el.textContent = unit;
+  });
+  const wl = document.getElementById('weight-label');
+  if (wl) wl.textContent = 'Weight (' + unit + ')';
+  const cl = document.getElementById('chart-label');
+  if (cl) cl.textContent = 'Max weight per session (' + unit + ')';
+}
+
+function cw(kg) {
+  if (kg === null || kg === undefined || kg === '') return '';
+  const n = parseFloat(kg);
+  if (isNaN(n)) return kg;
+  return unit === 'lbs' ? parseFloat((n * 2.2046).toFixed(1)) : n;
+}
+
+function sw(val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return '';
+  return unit === 'lbs' ? parseFloat((n / 2.2046).toFixed(3)) : n;
+}
+
+function reRenderCurrentScreen() {
+  if (!document.getElementById('screen-exercise').classList.contains('hidden')) {
+    renderExerciseScreen();
+  } else if (!document.getElementById('screen-day').classList.contains('hidden')) {
+    renderDayScreen();
+  } else {
+    renderHome();
+  }
+}
+
+// ─── DATE HELPERS ─────────────────────────────────────────────────────────────
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+function fmtDate(d) {
+  const t = todayStr();
+  if (d === t) return 'Today';
+  const y = new Date(); y.setDate(y.getDate()-1);
+  if (d === y.toISOString().split('T')[0]) return 'Yesterday';
+  return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day:'numeric',month:'short'});
+}
+
+function fmtWeekday(d) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'short'});
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─── SCREENS ──────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  ['screen-home','screen-day','screen-exercise'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+  window.scrollTo(0,0);
+}
+
+// ─── HOME ─────────────────────────────────────────────────────────────────────
+function switchHomeTab(tab) {
+  homeTab = tab;
+  document.getElementById('home-tab-days').classList.toggle('active', tab==='days');
+  document.getElementById('home-tab-search').classList.toggle('active', tab==='search');
+  document.getElementById('home-days-panel').classList.toggle('hidden', tab!=='days');
+  document.getElementById('home-search-panel').classList.toggle('hidden', tab!=='search');
+  if (tab === 'search') { renderSearch(); setTimeout(() => document.getElementById('search-input').focus(), 100); }
+}
+
+function renderHome() {
+  updateUnitLabels();
+  renderDaysList();
+  renderSearch();
+}
+
+function renderDaysList() {
+  const el = document.getElementById('days-list');
+  if (!days.length) { el.innerHTML = '<p class="empty">No days yet. Tap + to add.</p>'; return; }
+  el.innerHTML = days.map(day => {
+    const count = exercises.filter(e => e.dayId === day.id).length;
+    return `<div class="card" onclick="openDay(${day.id})">
+      <div>
+        <div class="card-name">${esc(day.name)}</div>
+        <div class="card-meta">${count} exercise${count!==1?'s':''}</div>
+      </div>
+      <div style="display:flex;align-items:center">
+        <button class="del-btn" onclick="event.stopPropagation();deleteDay(${day.id})">×</button>
+        <span class="chevron">›</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSearch() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const filtered = q ? exercises.filter(e => e.name.toLowerCase().includes(q)) : exercises;
+  const el = document.getElementById('search-results');
+  if (!filtered.length) { el.innerHTML = `<p class="empty">${q ? 'No matches' : 'No exercises yet'}</p>`; return; }
+  el.innerHTML = filtered.map(ex => {
+    const day = days.find(d => d.id === ex.dayId);
+    const last = logs.filter(l => l.exerciseId === ex.id).sort((a,b) => b.ts - a.ts)[0];
+    const lastStr = last ? ` · ${cw(last.weightKg)}${unit} × ${last.reps}` : '';
+    return `<div class="card" onclick="openExercise(${ex.id})">
+      <div>
+        <div class="card-name">${esc(ex.name)}</div>
+        <div class="card-meta">${day ? esc(day.name) : 'No day'}${lastStr}</div>
+      </div>
+      <span class="chevron">›</span>
+    </div>`;
+  }).join('');
+}
+
+function goHome() { showScreen('screen-home'); renderHome(); }
+
+// ─── ADD DAY ──────────────────────────────────────────────────────────────────
+function openAddDay() {
+  document.getElementById('new-day-name').value = '';
+  document.getElementById('modal-add-day').classList.remove('hidden');
+  setTimeout(() => document.getElementById('new-day-name').focus(), 100);
+}
+
+async function addDay() {
+  const name = document.getElementById('new-day-name').value.trim();
+  if (!name) return;
+  const id = await dbAdd('days', {name});
+  days.push({id, name});
+  closeModal('modal-add-day');
+  renderDaysList();
+  showToast('Day added');
+}
+
+async function deleteDay(dayId) {
+  if (!confirm('Delete this day and all its exercises?')) return;
+  const exs = exercises.filter(e => e.dayId === dayId);
+  for (const ex of exs) await dbDeleteByIndex('logs','exerciseId', ex.id);
+  await dbDeleteByIndex('exercises','dayId', dayId);
+  await dbDelete('days', dayId);
+  days = days.filter(d => d.id !== dayId);
+  exercises = exercises.filter(e => e.dayId !== dayId);
+  logs = logs.filter(l => !exs.find(e => e.id === l.exerciseId));
+  renderDaysList();
+  showToast('Day deleted');
+}
+
+// ─── DAY SCREEN ───────────────────────────────────────────────────────────────
+function openDay(dayId) {
+  currentDay = days.find(d => d.id === dayId);
+  showScreen('screen-day');
+  renderDayScreen();
+}
+
+function renderDayScreen() {
+  document.getElementById('day-title').textContent = currentDay.name;
+  updateUnitLabels();
+  const dayExs = exercises.filter(e => e.dayId === currentDay.id);
+  const el = document.getElementById('day-exercises-list');
+  if (!dayExs.length) { el.innerHTML = '<p class="empty">No exercises yet. Tap + to add.</p>'; return; }
+  el.innerHTML = dayExs.map(ex => {
+    const last = logs.filter(l => l.exerciseId === ex.id).sort((a,b) => b.ts - a.ts)[0];
+    const lastStr = last ? `Last: ${cw(last.weightKg)}${unit} × ${last.reps} · ${fmtDate(last.date)}` : 'No sessions yet';
+    return `<div class="card" onclick="openExercise(${ex.id})">
+      <div>
+        <div class="card-name">${esc(ex.name)}</div>
+        <div class="card-meta">${lastStr}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button class="del-btn" onclick="event.stopPropagation();deleteExercise(${ex.id})">×</button>
+        <span class="chevron">›</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddExercise() {
+  document.getElementById('new-ex-name').value = '';
+  document.getElementById('modal-add-ex').classList.remove('hidden');
+  setTimeout(() => document.getElementById('new-ex-name').focus(), 100);
+}
+
+async function addExercise() {
+  const name = document.getElementById('new-ex-name').value.trim();
+  if (!name) return;
+  const data = {name, dayId: currentDay ? currentDay.id : null};
+  const id = await dbAdd('exercises', data);
+  exercises.push({id, ...data});
+  closeModal('modal-add-ex');
+  renderDayScreen();
+  showToast('Exercise added');
+}
+
+async function deleteExercise(exId) {
+  if (!confirm('Delete this exercise and all its logs?')) return;
+  await dbDeleteByIndex('logs','exerciseId', exId);
+  await dbDelete('exercises', exId);
+  exercises = exercises.filter(e => e.id !== exId);
+  logs = logs.filter(l => l.exerciseId !== exId);
+  renderDayScreen();
+  showToast('Exercise deleted');
+}
+
+// ─── EXERCISE SCREEN ──────────────────────────────────────────────────────────
+function openExercise(exId) {
+  currentExercise = exercises.find(e => e.id === exId);
+  exTab = 'log';
+  showScreen('screen-exercise');
+  document.getElementById('log-date').value = todayStr();
+  document.getElementById('log-weight').value = '';
+  document.getElementById('log-reps').value = '';
+  document.getElementById('log-notes').value = '';
+  renderExerciseScreen();
+}
+
+function goDay() {
+  showScreen('screen-day');
+  renderDayScreen();
+}
+
+function switchExTab(tab) {
+  exTab = tab;
+  ['log','history','progress'].forEach(t => {
+    document.getElementById('ex-tab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('ex-' + t + '-panel').classList.toggle('hidden', t !== tab);
+  });
+  if (tab === 'progress') drawChart();
+}
+
+function renderExerciseScreen() {
+  document.getElementById('ex-title').textContent = currentExercise.name;
+  updateUnitLabels();
+  switchExTab(exTab);
+  renderRecentSessions();
+  renderTodaySets();
+  renderFullHistory();
+  renderProgress();
+  if (exTab === 'progress') drawChart();
+}
+
+// grouped logs by date
+function getLogsByDate(exId) {
+  const all = logs.filter(l => l.exerciseId === exId).sort((a,b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  const byDate = {};
+  all.forEach(l => { if (!byDate[l.date]) byDate[l.date] = []; byDate[l.date].push(l); });
+  return Object.entries(byDate).sort((a,b) => b[0].localeCompare(a[0]));
+}
+
+function renderRecentSessions() {
+  const entries = getLogsByDate(currentExercise.id).slice(0,5);
+  const el = document.getElementById('recent-sessions');
+  if (!entries.length) { el.innerHTML = '<p style="color:#555;font-size:12px;margin-bottom:12px">No history yet</p>'; return; }
+  el.innerHTML = `<div class="history-row">${entries.map(([date, sets]) =>
+    `<div class="history-card">
+      <div class="history-date">${fmtDate(date)}</div>
+      ${sets.map((s,i) => `<div class="history-set">${i+1}. ${cw(s.weightKg)}${unit} × ${s.reps}${s.rpe ? `<span class="rpe"> @${s.rpe}</span>` : ''}</div>`).join('')}
+    </div>`
+  ).join('')}</div>`;
+}
+
+function renderTodaySets() {
+  const selDate = document.getElementById('log-date').value || todayStr();
+  const dayLogs = logs.filter(l => l.exerciseId === currentExercise.id && l.date === selDate).sort((a,b) => a.ts - b.ts);
+  const titleEl = document.getElementById('today-sets-title');
+  const listEl = document.getElementById('today-sets-list');
+  if (!dayLogs.length) { titleEl.style.display='none'; listEl.innerHTML=''; return; }
+  titleEl.style.display='block';
+  titleEl.textContent = fmtDate(selDate) + "'s sets";
+  listEl.innerHTML = dayLogs.map((l,i) =>
+    `<div class="log-row">
+      <span class="set-num">${i+1}</span>
+      <span class="set-val">${cw(l.weightKg)}${unit} × ${l.reps}</span>
+      <span class="set-meta">RPE ${l.rpe}${l.notes ? ' · ' + esc(l.notes) : ''}</span>
+      <button class="del-btn" onclick="deleteLog(${l.id})">×</button>
+    </div>`
+  ).join('');
+}
+
+function renderFullHistory() {
+  const entries = getLogsByDate(currentExercise.id);
+  const countEl = document.getElementById('history-count-label');
+  const listEl = document.getElementById('full-history-list');
+  countEl.textContent = entries.length + ' session' + (entries.length !== 1 ? 's' : '') + ' total';
+  if (!entries.length) { listEl.innerHTML = '<p class="empty">No history yet</p>'; return; }
+  listEl.innerHTML = entries.map(([date, sets]) =>
+    `<div class="date-group-header">${fmtDate(date)} <span>— ${fmtWeekday(date)}</span></div>
+    ${sets.map((l,i) =>
+      `<div class="log-row">
+        <span class="set-num">${i+1}</span>
+        <span class="set-val">${cw(l.weightKg)}${unit} × ${l.reps}</span>
+        <span class="set-meta">RPE ${l.rpe}${l.notes ? ` · <span class="note-text">${esc(l.notes)}</span>` : ''}</span>
+        <button class="del-btn" onclick="deleteLog(${l.id})">×</button>
+      </div>`
+    ).join('')}`
+  ).join('');
+}
+
+function renderProgress() {
+  const exLogs = logs.filter(l => l.exerciseId === currentExercise.id);
+  const entries = getLogsByDate(currentExercise.id);
+  const maxKg = exLogs.length ? Math.max(...exLogs.map(l => l.weightKg)) : null;
+  document.getElementById('stat-best').textContent = maxKg !== null ? cw(maxKg) + unit : '—';
+  document.getElementById('stat-sessions').textContent = entries.length;
+  const listEl = document.getElementById('progress-sessions-list');
+  if (!entries.length) { listEl.innerHTML = '<p class="empty">No data yet</p>'; return; }
+  listEl.innerHTML = entries.map(([date, sets]) => {
+    const best = Math.max(...sets.map(s => cw(s.weightKg)));
+    const vol = Math.round(sets.reduce((a,s) => a + cw(s.weightKg) * s.reps, 0));
+    return `<div class="card" style="cursor:default">
+      <div>
+        <div class="card-name">${fmtDate(date)}</div>
+        <div class="card-meta">${sets.length} sets · best ${best}${unit}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:#555">volume</div>
+        <div style="font-size:14px;color:#888">${vol}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drawChart() {
+  const entries = getLogsByDate(currentExercise.id).slice().reverse();
+  const canvas = document.getElementById('progress-chart');
+  const W = canvas.offsetWidth || 300;
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = 160 * window.devicePixelRatio;
+  canvas.style.width = W + 'px';
+  canvas.style.height = '160px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  ctx.clearRect(0,0,W,160);
+
+  if (entries.length < 2) {
+    ctx.fillStyle = '#444'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Log at least 2 sessions to see chart', W/2, 80);
+    return;
+  }
+
+  const points = entries.map(([date, sets]) => ({
+    y: parseFloat(cw(Math.max(...sets.map(s => s.weightKg)))),
+    label: new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})
+  }));
+
+  const vals = points.map(p => p.y);
+  const minV = Math.min(...vals), maxV = Math.max(...vals);
+  const range = maxV - minV || 1;
+  const pad = {t:20, b:28, l:38, r:10};
+  const cW = W - pad.l - pad.r, cH = 160 - pad.t - pad.b;
+  const toX = i => pad.l + (i/(points.length-1)) * cW;
+  const toY = v => pad.t + (1-(v-minV)/range) * cH;
+
+  // grid
+  ctx.strokeStyle = '#252525'; ctx.lineWidth = 0.5;
+  [0,0.5,1].forEach(f => {
+    const y = pad.t + f*cH;
+    ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
+  });
+
+  // y labels
+  ctx.fillStyle = '#555'; ctx.font = '10px system-ui'; ctx.textAlign = 'right';
+  [minV, (minV+maxV)/2, maxV].forEach(v => {
+    ctx.fillText(Math.round(v*10)/10, pad.l-4, toY(v)+3);
+  });
+
+  // x labels
+  ctx.textAlign = 'center'; ctx.fillStyle = '#555';
+  points.forEach((p,i) => {
+    const show = points.length <= 5 || i===0 || i===points.length-1 || (i % Math.ceil(points.length/4) === 0);
+    if (show) ctx.fillText(p.label, toX(i), 160-6);
+  });
+
+  // area
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(points[0].y));
+  points.forEach((p,i) => { if(i>0) ctx.lineTo(toX(i), toY(p.y)); });
+  ctx.lineTo(toX(points.length-1), pad.t+cH);
+  ctx.lineTo(toX(0), pad.t+cH);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(108,99,255,0.12)'; ctx.fill();
+
+  // line
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(points[0].y));
+  points.forEach((p,i) => { if(i>0) ctx.lineTo(toX(i), toY(p.y)); });
+  ctx.strokeStyle = '#6c63ff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // dots + value labels
+  points.forEach((p,i) => {
+    ctx.beginPath(); ctx.arc(toX(i), toY(p.y), 3.5, 0, Math.PI*2);
+    ctx.fillStyle = '#6c63ff'; ctx.fill();
+    if (points.length <= 10) {
+      ctx.fillStyle = '#888'; ctx.font = '9px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(p.y, toX(i), toY(p.y)-7);
+    }
+  });
+}
+
+// ─── LOG SET ──────────────────────────────────────────────────────────────────
+async function logSet() {
+  const w = document.getElementById('log-weight').value;
+  const r = document.getElementById('log-reps').value;
+  if (!w || !r) { showToast('Enter weight and reps'); return; }
+  const date = document.getElementById('log-date').value || todayStr();
+  const data = {
+    exerciseId: currentExercise.id,
+    date,
+    weightKg: sw(w),
+    reps: parseInt(r),
+    rpe: parseInt(document.getElementById('log-rpe').value),
+    notes: document.getElementById('log-notes').value.trim(),
+    ts: Date.now()
+  };
+  const id = await dbAdd('logs', data);
+  logs.push({id, ...data});
+  document.getElementById('log-weight').value = '';
+  document.getElementById('log-reps').value = '';
+  document.getElementById('log-notes').value = '';
+  renderRecentSessions();
+  renderTodaySets();
+  showToast('Set logged ✓');
+}
+
+async function deleteLog(logId) {
+  await dbDelete('logs', logId);
+  logs = logs.filter(l => l.id !== logId);
+  renderRecentSessions();
+  renderTodaySets();
+  renderFullHistory();
+  renderProgress();
+  if (exTab === 'progress') drawChart();
+  showToast('Set deleted');
+}
+
+// ─── DATE CHANGE ──────────────────────────────────────────────────────────────
+document.getElementById('log-date').addEventListener('change', () => {
+  renderRecentSessions();
+  renderTodaySets();
+});
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ─── ESC ──────────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+init();
+
+// ─── PWA SERVICE WORKER ───────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'gymlog-v1';
+    self.addEventListener('install', e => {
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(clients.claim());
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request).catch(() => new Response('Offline')))
+      );
+    });
+  `;
+  const blob = new Blob([swCode], {type: 'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ─── INSTALL BANNER ───────────────────────────────────────────────────────────
+let deferredPrompt = null;
+const installBanner = document.createElement('div');
+installBanner.id = 'install-banner';
+installBanner.style.cssText = `display:none;position:fixed;bottom:90px;left:16px;right:16px;background:#1a1a2e;border:0.5px solid #6c63ff;border-radius:12px;padding:12px 14px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 20px rgba(108,99,255,0.2)`;
+installBanner.innerHTML = `
+  <div style="flex:1">
+    <div style="font-size:13px;font-weight:500;color:#f0f0f0">Add GymLog to Home Screen</div>
+    <div style="font-size:11px;color:#666;margin-top:2px">Install for offline access</div>
+  </div>
+  <button id="install-btn" style="background:#6c63ff;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">Install</button>
+  <button id="install-dismiss" style="background:transparent;border:none;color:#555;font-size:20px;cursor:pointer;padding:0 4px;line-height:1">×</button>
+`;
+installBanner.style.display = 'none';
+document.body.appendChild(installBanner);
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.style.display = 'flex';
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBanner.style.display = 'none';
+  if (outcome === 'accepted') showToast('GymLog installed! ✓');
+});
+
+document.getElementById('install-dismiss').addEventListener('click', () => {
+  installBanner.style.display = 'none';
+});
+
+window.addEventListener('appinstalled', () => {
+  installBanner.style.display = 'none';
+  showToast('GymLog installed! ✓');
+});
+</script>
+</body>
+</html>
